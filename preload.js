@@ -4,6 +4,10 @@ const { contextBridge, ipcRenderer, clipboard } = require('electron');
 
 contextBridge.exposeInMainWorld('api', {
   openFile: () => ipcRenderer.invoke('file:open'),
+  openPath: (filePath) => ipcRenderer.invoke('file:open-path', filePath),
+  listRecent: () => ipcRenderer.invoke('recent:list'),
+  addRecent: (filePath) => ipcRenderer.invoke('recent:add', filePath),
+  removeRecent: (filePath) => ipcRenderer.invoke('recent:remove', filePath),
   saveFile: (payload) => ipcRenderer.invoke('file:save', payload),
   setTitle: (title) => ipcRenderer.send('window:set-title', title),
   setDirty: (value) => ipcRenderer.send('window:dirty', !!value),

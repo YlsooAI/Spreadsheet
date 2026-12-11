@@ -8,6 +8,37 @@ app.setName('Yavqo Spreadsheet');
 
 let win = null;
 let isDirty = false;
+
+function recentStorePath() {
+  return path.join(app.getPath('userData'), 'recent-files.json');
+}
+
+async function readRecent() {
+  try {
+    const text = await fs.readFile(recentStorePath(), 'utf8');
+    const list = JSON.parse(text);
+    if (!Array.isArray(list)) return [];
+    return list.filter((item) => item && typeof item.path === 'string' && item.path);
+  } catch (error) {
+    return [];
+  }
+}
+
+async function writeRecent(list) {
+  try {
+    await fs.writeFile(recentStorePath(), JSON.stringify(list.slice(0, 12), null, 2), 'utf8');
+  } catch (error) {
+    // A read-only folder must not stop the app.
+  }
+}
+
+async function addRecent(filePath) {
+  const list = await readRecent();
+  const next = [{ path: filePath, name: path.basename(filePath), openedAt: Date.now() }]
+    .concat(list.filter((item) => item.path !== filePath));
+  await writeRecent(next);
+  return next;
+}
 let closeApproved = false;
 let savingBeforeClose = false;
 let quitting = false;
@@ -140,6 +171,50 @@ ipcMain.handle('file:save', async (_event, payload) => {
     const content = isJson ? String(data.json || '') : String(data.csv || '');
     await fs.writeFile(target, content, 'utf8');
     return { filePath: target };
+  } catch (error) {
+    return { error: String((error && error.message) || error) };
+  }
+});
+
+ipcMain.handle('recent:list', async () => {
+  const list = await readRecent();
+  const stored = [];
+  const result = [];
+  for (const item of list) {
+    try {
+      const stat = await fs.stat(item.path);
+      stored.push(item);
+      result.push({
+        path: item.path,
+        name: item.name || path.basename(item.path),
+        folder: path.basename(path.dirname(item.path)),
+        modified: stat.mtimeMs
+      });
+    } catch (error) {
+      // Drop files that were moved or deleted.
+    }
+  }
+  if (stored.length !== list.length) await writeRecent(stored);
+  return result;
+});
+
+ipcMain.handle('recent:add', async (_event, filePath) => {
+  if (typeof filePath !== 'string' || !filePath) return readRecent();
+  return addRecent(filePath);
+});
+
+ipcMain.handle('recent:remove', async (_event, filePath) => {
+  const list = await readRecent();
+  const next = list.filter((item) => item.path !== filePath);
+  await writeRecent(next);
+  return next;
+});
+
+ipcMain.handle('file:open-path', async (_event, filePath) => {
+  try {
+    if (typeof filePath !== 'string' || !filePath) return { canceled: true };
+    const content = await fs.readFile(filePath, 'utf8');
+    return { filePath, content };
   } catch (error) {
     return { error: String((error && error.message) || error) };
   }

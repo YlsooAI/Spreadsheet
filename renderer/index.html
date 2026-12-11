@@ -9,6 +9,7 @@
 <body>
   <div class="app">
     <div class="toolbar" id="toolbar">
+      <button class="tb" data-action="home" title="Start page with recent files and templates">Home</button>
       <button class="tb" data-action="new" title="New spreadsheet">New</button>
       <button class="tb" data-action="open" title="Open a file">Open</button>
       <button class="tb" data-action="save" title="Save">Save</button>
@@ -99,6 +100,62 @@
     </div>
   </div>
 
+  <div class="home" id="home" hidden>
+    <aside class="home-side">
+      <div class="side-group">
+        <button class="side-item active" id="side-home" title="Start page">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>
+          <span>Home</span>
+        </button>
+        <button class="side-item" id="side-new" title="New blank spreadsheet">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5"/></svg>
+          <span>New</span>
+        </button>
+        <button class="side-item" id="side-open" title="Open a file">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a1 1 0 0 1 1-1h5l2 2h8a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg>
+          <span>Open</span>
+        </button>
+      </div>
+      <div class="side-group side-bottom">
+        <button class="side-item" id="side-account" title="Account settings are not ready yet">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1.4-3.6 3.9-5.4 7-5.4s5.6 1.8 7 5.4"/></svg>
+          <span>Account</span>
+        </button>
+        <button class="side-item" id="side-options" title="Options are not ready yet">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.2 5.2l2.1 2.1M16.7 16.7l2.1 2.1M18.8 5.2l-2.1 2.1M7.3 16.7l-2.1 2.1"/></svg>
+          <span>Options</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="home-main">
+      <button class="home-close" id="home-close" title="Back to the sheet">&#215;</button>
+      <h1 id="home-greeting">Good afternoon</h1>
+
+      <button class="section-toggle" id="new-toggle" aria-expanded="true"><svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8 9.5 4.5"/></svg>New</button>
+      <div class="card-row" id="card-row"></div>
+
+      <div class="more-row">
+        <button class="link" id="more-templates">More templates &#8594;</button>
+      </div>
+
+      <div class="tabs-row" id="home-tabs">
+        <button class="home-tab active" data-tab="recent">Recent</button>
+        <button class="home-tab" data-tab="favorites">Favorites</button>
+      </div>
+
+      <div class="recent-head" id="recent-head">
+        <span></span>
+        <span class="col-name">Name</span>
+        <span class="col-date">Date modified</span>
+        <span></span>
+      </div>
+      <div class="recent" id="recent-list"></div>
+      <div class="home-empty" id="favorites-list" hidden>No favorites yet.</div>
+    </main>
+  </div>
+
+  <script src="templates.js"></script>
   <script src="formula.js"></script>
   <script src="renderer.js"></script>
 </body>

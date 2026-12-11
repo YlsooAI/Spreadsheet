@@ -104,6 +104,19 @@
   const findText = document.getElementById('find-text');
   const replaceText = document.getElementById('replace-text');
   const findCase = document.getElementById('find-case');
+  const home = document.getElementById('home');
+  const homeGreeting = document.getElementById('home-greeting');
+  const homeClose = document.getElementById('home-close');
+  const newToggle = document.getElementById('new-toggle');
+  const cardRow = document.getElementById('card-row');
+  const moreTemplates = document.getElementById('more-templates');
+  const homeTabs = document.getElementById('home-tabs');
+  const recentHead = document.getElementById('recent-head');
+  const recentList = document.getElementById('recent-list');
+  const favoritesList = document.getElementById('favorites-list');
+  const sideHome = document.getElementById('side-home');
+  const sideNew = document.getElementById('side-new');
+  const sideOpen = document.getElementById('side-open');
 
   const cellEls = [];
   const colEls = [];
@@ -1497,6 +1510,206 @@
     status('Replaced ' + hits.length + (hits.length === 1 ? ' cell' : ' cells') + ' in ' + sheet().name);
   }
 
+  // ---------- start page ----------
+
+  function showHome() {
+    if (editing) commitEdit(null);
+    homeGreeting.textContent = greetingText();
+    renderRecent();
+    renderTemplates();
+    showHomeTab('recent');
+    home.hidden = false;
+  }
+
+  function greetingText() {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'Good morning';
+    if (hour < 18) return 'Good afternoon';
+    return 'Good evening';
+  }
+
+  function showHomeTab(which) {
+    for (const tab of homeTabs.querySelectorAll('.home-tab')) {
+      tab.classList.toggle('active', tab.dataset.tab === which);
+    }
+    recentHead.hidden = which !== 'recent';
+    recentList.hidden = which !== 'recent';
+    favoritesList.hidden = which !== 'favorites';
+  }
+
+  function hideHome() {
+    home.hidden = true;
+    scroller.focus();
+  }
+
+  function renderTemplates() {
+    cardRow.textContent = '';
+
+    const blank = document.createElement('button');
+    blank.type = 'button';
+    blank.className = 'tpl-card is-blank';
+    blank.dataset.blank = 'true';
+    blank.title = 'Start with an empty sheet';
+    const blankThumb = document.createElement('span');
+    blankThumb.className = 'tpl-thumb grid';
+    const blankLabel = document.createElement('span');
+    blankLabel.className = 'tpl-label';
+    blankLabel.textContent = 'Blank workbook';
+    blank.appendChild(blankThumb);
+    blank.appendChild(blankLabel);
+    cardRow.appendChild(blank);
+
+    for (const template of window.Templates || []) {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'tpl-card';
+      card.dataset.id = template.id;
+      card.title = template.description;
+
+      const thumb = document.createElement('span');
+      thumb.className = 'tpl-thumb';
+      const band = document.createElement('span');
+      band.className = 'band';
+      const lines = document.createElement('span');
+      lines.className = 'lines';
+      thumb.appendChild(band);
+      thumb.appendChild(lines);
+
+      const label = document.createElement('span');
+      label.className = 'tpl-label';
+      label.textContent = template.name;
+
+      card.appendChild(thumb);
+      card.appendChild(label);
+      cardRow.appendChild(card);
+    }
+  }
+
+  function formatRecentDate(value) {
+    if (!value) return '';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '';
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  }
+
+  async function renderRecent() {
+    if (!window.api || !window.api.listRecent) {
+      recentList.textContent = '';
+      return;
+    }
+    let list = [];
+    try {
+      list = await window.api.listRecent();
+    } catch (error) {
+      list = [];
+    }
+
+    recentList.textContent = '';
+    if (!list || !list.length) {
+      const empty = document.createElement('div');
+      empty.className = 'home-empty';
+      empty.textContent = 'No files yet. Files that you open or save show up here.';
+      recentList.appendChild(empty);
+      return;
+    }
+
+    for (const item of list) {
+      const row = document.createElement('div');
+      row.className = 'recent-row';
+
+      const icon = document.createElement('span');
+      icon.className = 'file-icon';
+      icon.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="2" width="18" height="20" rx="3" fill="#1a73e8"/><path d="M7 8h4M7 12h10M7 16h10" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>';
+
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'recent-open';
+      open.dataset.path = item.path;
+      open.title = 'Open ' + item.path;
+
+      const name = document.createElement('span');
+      name.className = 'recent-name';
+      name.textContent = item.name || String(item.path).split(/[\\/]/).pop();
+
+      const where = document.createElement('span');
+      where.className = 'recent-folder';
+      where.textContent = item.folder || item.path;
+
+      open.appendChild(name);
+      open.appendChild(where);
+
+      const date = document.createElement('span');
+      date.className = 'recent-date';
+      date.textContent = formatRecentDate(item.modified);
+
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'recent-remove';
+      remove.dataset.remove = item.path;
+      remove.title = 'Remove from this list';
+      remove.textContent = '\u00d7';
+
+      row.appendChild(icon);
+      row.appendChild(open);
+      row.appendChild(date);
+      row.appendChild(remove);
+      recentList.appendChild(row);
+    }
+  }
+
+  function recordRecent(target) {
+    if (!target || !window.api || !window.api.addRecent) return;
+    const done = window.api.addRecent(target);
+    if (done && done.catch) done.catch(() => {});
+  }
+
+  function applyTemplate(template) {
+    if (dirty && !window.confirm('Discard the unsaved changes?')) return;
+
+    const built = template.sheets.map((item) => {
+      const map = new Map();
+      for (const [ref, cell] of Object.entries(item.cells || {})) {
+        let pos;
+        try {
+          pos = refToRC(ref);
+        } catch (error) {
+          continue;
+        }
+        const raw = cell && cell.raw !== undefined ? String(cell.raw) : '';
+        map.set(keyOf(pos.r, pos.c), { raw, style: sanitizeStyle(cell && cell.style) });
+      }
+      return makeSheet(item.name || 'Sheet1', map, item.widths || [], item.heights || []);
+    });
+
+    sheets = built.length ? built : [makeSheet('Sheet1')];
+    activeSheet = 0;
+    filePath = null;
+    dirty = true;
+    syncDirty();
+    undoStack = [];
+    redoStack = [];
+    sel = { r: 0, c: 0, r2: 0, c2: 0 };
+    renderTabs();
+    recalc();
+    syncEditors();
+    updateTitle();
+    hideHome();
+    status('Started from the ' + template.name + ' template');
+  }
+
+  async function openRecent(target) {
+    if (!window.api || !window.api.openPath) return;
+    if (dirty && !window.confirm('Discard the unsaved changes?')) return;
+    const result = await window.api.openPath(target);
+    if (!result || result.canceled) return;
+    if (result.error) {
+      status('Cannot open that file');
+      renderRecent();
+      return;
+    }
+    if (loadDocument(result)) hideHome();
+  }
+
   // ---------- files ----------
 
   function syncDirty() {
@@ -1754,24 +1967,17 @@
     syncDirty();
     updateTitle();
     status('Saved ' + fileName());
+    recordRecent(filePath);
     notifySave(true);
   }
 
-  async function openFile() {
-    if (!window.api || !window.api.openFile) return;
-    if (dirty && !window.confirm('Discard the unsaved changes?')) return;
-    const result = await window.api.openFile();
-    if (!result || result.canceled) return;
-    if (result.error) {
-      status('Open failed: ' + result.error);
-      return;
-    }
+  function loadDocument(result) {
     try {
       if (/\.json$/i.test(result.filePath)) loadJSON(result.content);
       else loadCSV(result.content);
     } catch (error) {
       status('Cannot read this file');
-      return;
+      return false;
     }
     filePath = result.filePath;
     dirty = false;
@@ -1785,6 +1991,20 @@
     updateTitle();
     scroller.focus();
     status('Opened ' + fileName());
+    recordRecent(filePath);
+    return true;
+  }
+
+  async function openFile() {
+    if (!window.api || !window.api.openFile) return;
+    if (dirty && !window.confirm('Discard the unsaved changes?')) return;
+    const result = await window.api.openFile();
+    if (!result || result.canceled) return;
+    if (result.error) {
+      status('Open failed: ' + result.error);
+      return;
+    }
+    if (loadDocument(result)) hideHome();
   }
 
   function newDocument() {
@@ -1803,11 +2023,19 @@
     updateTitle();
     scroller.focus();
     status('New spreadsheet');
+    hideHome();
   }
 
   // ---------- events ----------
 
   function onGridKeyDown(event) {
+    if (!home.hidden) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        hideHome();
+      }
+      return;
+    }
     if (event.target === editor || event.target === formulaInput || event.target === nameBox) return;
 
     const mod = event.metaKey || event.ctrlKey;
@@ -2046,7 +2274,8 @@
       const button = event.target.closest('button[data-action]');
       if (!button) return;
       const action = button.dataset.action;
-      if (action === 'new') newDocument();
+      if (action === 'home') showHome();
+      else if (action === 'new') newDocument();
       else if (action === 'open') openFile();
       else if (action === 'save') saveFile(false);
       else if (action === 'find') openFind(false);
@@ -2095,6 +2324,65 @@
         else if (action === 'saveAs') saveFile(true);
       });
     }
+
+    homeClose.addEventListener('click', hideHome);
+
+    sideHome.addEventListener('click', () => {
+      renderRecent();
+      showHomeTab('recent');
+    });
+
+    sideNew.addEventListener('click', () => {
+      hideHome();
+      newDocument();
+    });
+
+    sideOpen.addEventListener('click', () => {
+      hideHome();
+      openFile();
+    });
+
+    newToggle.addEventListener('click', () => {
+      const open = newToggle.getAttribute('aria-expanded') === 'true';
+      newToggle.setAttribute('aria-expanded', open ? 'false' : 'true');
+      cardRow.hidden = open;
+    });
+
+    moreTemplates.addEventListener('click', () => {
+      newToggle.setAttribute('aria-expanded', 'true');
+      cardRow.hidden = false;
+      cardRow.scrollLeft = cardRow.scrollWidth;
+    });
+
+    homeTabs.addEventListener('click', (event) => {
+      const tab = event.target.closest('.home-tab');
+      if (tab) showHomeTab(tab.dataset.tab);
+    });
+
+    cardRow.addEventListener('click', (event) => {
+      const card = event.target.closest('.tpl-card');
+      if (!card) return;
+      if (card.dataset.blank === 'true') {
+        hideHome();
+        newDocument();
+        return;
+      }
+      const template = (window.Templates || []).find((item) => item.id === card.dataset.id);
+      if (template) applyTemplate(template);
+    });
+
+    recentList.addEventListener('click', (event) => {
+      const remove = event.target.closest('.recent-remove');
+      if (remove) {
+        if (window.api && window.api.removeRecent) {
+          window.api.removeRecent(remove.dataset.remove).then(() => renderRecent());
+        }
+        return;
+      }
+      const open = event.target.closest('.recent-open');
+      if (!open) return;
+      openRecent(open.dataset.path);
+    });
 
     tabsEl.addEventListener('click', (event) => {
       const close = event.target.closest('.tab-close');
@@ -2146,5 +2434,6 @@
   recalc();
   syncEditors();
   updateTitle();
+  showHome();
   scroller.focus();
 })();

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'">
+  <title>Yavqo Spreadsheet</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <div class="toolbar" id="toolbar">
+      <button class="tb" data-action="new" title="New spreadsheet">New</button>
+      <button class="tb" data-action="open" title="Open a file">Open</button>
+      <button class="tb" data-action="save" title="Save">Save</button>
+      <button class="tb" data-action="find" title="Find and replace (Ctrl+F)">Find</button>
+      <span class="sep"></span>
+      <button class="tb icon" data-action="undo" title="Undo (Ctrl+Z)">&#8630;</button>
+      <button class="tb icon" data-action="redo" title="Redo (Ctrl+Shift+Z)">&#8631;</button>
+      <span class="sep"></span>
+      <button class="tb icon bold" data-action="bold" title="Bold (Ctrl+B)">B</button>
+      <button class="tb icon italic" data-action="italic" title="Italic (Ctrl+I)">I</button>
+      <button class="tb icon underline" data-action="underline" title="Underline (Ctrl+U)">U</button>
+      <select class="tb" id="font-size" title="Font size">
+        <option value="10">10</option>
+        <option value="11">11</option>
+        <option value="12">12</option>
+        <option value="13" selected>13</option>
+        <option value="14">14</option>
+        <option value="16">16</option>
+        <option value="18">18</option>
+        <option value="24">24</option>
+      </select>
+      <label class="color-wrap" title="Text color">
+        <span class="glyph">A</span>
+        <input type="color" id="text-color" value="#111111">
+      </label>
+      <label class="color-wrap" title="Fill color">
+        <span class="glyph">&#9632;</span>
+        <input type="color" id="fill-color" value="#fff59d">
+      </label>
+      <span class="sep"></span>
+      <button class="tb icon" data-action="align-left" title="Align left">&#8676;</button>
+      <button class="tb icon" data-action="align-center" title="Align center">&#8596;</button>
+      <button class="tb icon" data-action="align-right" title="Align right">&#8677;</button>
+      <span class="sep"></span>
+      <select class="tb" id="num-format" title="Number format">
+        <option value="general" selected>General</option>
+        <option value="number">Number 1,234.56</option>
+        <option value="currency">Currency $1,234.56</option>
+        <option value="percent">Percent 12.34%</option>
+        <option value="int">Integer 1,235</option>
+      </select>
+      <button class="tb" data-action="clear-format" title="Clear formatting">Clear format</button>
+      <span class="sep"></span>
+      <button class="tb" data-action="insert-row" title="Insert a row above the selected cell">+ Row</button>
+      <button class="tb" data-action="delete-row" title="Delete the selected row">- Row</button>
+      <button class="tb" data-action="insert-col" title="Insert a column left of the selected cell">+ Col</button>
+      <button class="tb" data-action="delete-col" title="Delete the selected column">- Col</button>
+    </div>
+
+    <div class="formula-bar">
+      <input class="name-box" id="name-box" spellcheck="false" title="Cell reference">
+      <span class="fx">fx</span>
+      <input class="formula-input" id="formula-input" spellcheck="false" title="Cell content">
+    </div>
+
+    <div class="find-bar" id="find-bar" hidden>
+      <span class="find-label">Find</span>
+      <input class="find-input" id="find-text" spellcheck="false" placeholder="Text or formula">
+      <span class="find-label">Replace</span>
+      <input class="find-input" id="replace-text" spellcheck="false" placeholder="New text">
+      <label class="find-check"><input type="checkbox" id="find-case"> Match case</label>
+      <button class="tb" id="find-next" title="Find the next cell">Find next</button>
+      <button class="tb" id="replace-one" title="Replace in this cell, then find the next">Replace</button>
+      <button class="tb" id="replace-all" title="Replace in every cell of this sheet">Replace all</button>
+      <button class="tb icon" id="find-close" title="Close (Esc)">&#215;</button>
+    </div>
+
+    <div class="sheet-scroll" id="scroller" tabindex="0">
+      <table class="grid" id="grid">
+        <colgroup>
+          <col style="width:46px">
+        </colgroup>
+        <thead></thead>
+        <tbody></tbody>
+      </table>
+      <div class="fill-handle" id="fill-handle" title="Drag to fill cells"></div>
+      <input class="cell-editor" id="cell-editor" spellcheck="false" autocomplete="off">
+    </div>
+
+    <div class="tabbar">
+      <div class="tabs" id="tabs" role="tablist" aria-label="Sheets"></div>
+      <button class="tab-add" id="tab-add" title="Add a sheet">+</button>
+    </div>
+
+    <div class="statusbar">
+      <span id="status-left">Ready</span>
+      <span id="status-right"></span>
+    </div>
+  </div>
+
+  <script src="formula.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>

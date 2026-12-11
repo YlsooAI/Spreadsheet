@@ -1,0 +1,181 @@
+'use strict';
+
+const { app, BrowserWindow, Menu, dialog, ipcMain } = require('electron');
+const path = require('node:path');
+const fs = require('node:fs/promises');
+
+app.setName('Yavqo Spreadsheet');
+
+let win = null;
+let isDirty = false;
+let closeApproved = false;
+let savingBeforeClose = false;
+let quitting = false;
+
+function sendMenu(action) {
+  if (win && !win.isDestroyed()) win.webContents.send('menu', action);
+}
+
+// Returns true when the close may go on. It asks first when the file has unsaved changes.
+function askToSave() {
+  if (closeApproved || !isDirty) return true;
+
+  const choice = dialog.showMessageBoxSync(win, {
+    type: 'warning',
+    title: 'Save changes?',
+    message: 'Save the changes before you close?',
+    detail: 'If you do not save, your changes are lost.',
+    buttons: ['Save', "Don't Save", 'Cancel'],
+    defaultId: 0,
+    cancelId: 2,
+    noLink: true
+  });
+
+  if (choice === 2) {
+    quitting = false;
+    return false;
+  }
+  if (choice === 1) {
+    closeApproved = true;
+    isDirty = false;
+    return true;
+  }
+
+  savingBeforeClose = true;
+  if (win && !win.isDestroyed()) win.webContents.send('menu', 'save');
+  return false;
+}
+
+function createWindow() {
+  isDirty = false;
+  closeApproved = false;
+  savingBeforeClose = false;
+
+  win = new BrowserWindow({
+    width: 1280,
+    height: 840,
+    minWidth: 820,
+    minHeight: 520,
+    title: 'Yavqo Spreadsheet',
+    backgroundColor: '#ffffff',
+    show: false,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: false
+    }
+  });
+
+  win.once('ready-to-show', () => win.show());
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+
+  win.on('close', (event) => {
+    if (!askToSave()) {
+      event.preventDefault();
+      return;
+    }
+    if (quitting) setImmediate(() => app.quit());
+  });
+}
+
+function buildMenu() {
+  const template = [];
+  if (process.platform === 'darwin') template.push({ role: 'appMenu' });
+
+  template.push({
+    label: 'File',
+    submenu: [
+      { label: 'New Spreadsheet', accelerator: 'CmdOrCtrl+N', click: () => sendMenu('new') },
+      { label: 'Open…', accelerator: 'CmdOrCtrl+O', click: () => sendMenu('open') },
+      { type: 'separator' },
+      { label: 'Save', accelerator: 'CmdOrCtrl+S', click: () => sendMenu('save') },
+      { label: 'Save As…', accelerator: 'Shift+CmdOrCtrl+S', click: () => sendMenu('saveAs') },
+      { type: 'separator' },
+      { role: process.platform === 'darwin' ? 'close' : 'quit' }
+    ]
+  });
+
+  template.push({ role: 'windowMenu' });
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
+ipcMain.handle('file:open', async () => {
+  try {
+    const result = await dialog.showOpenDialog(win, {
+      properties: ['openFile'],
+      filters: [
+        { name: 'Spreadsheet files', extensions: ['csv', 'json', 'txt'] },
+        { name: 'All files', extensions: ['*'] }
+      ]
+    });
+    if (result.canceled || !result.filePaths.length) return { canceled: true };
+    const target = result.filePaths[0];
+    const content = await fs.readFile(target, 'utf8');
+    return { filePath: target, content };
+  } catch (error) {
+    return { error: String((error && error.message) || error) };
+  }
+});
+
+ipcMain.handle('file:save', async (_event, payload) => {
+  try {
+    const data = payload || {};
+    let target = typeof data.filePath === 'string' && data.filePath ? data.filePath : null;
+
+    if (!target) {
+      const result = await dialog.showSaveDialog(win, {
+        defaultPath: data.suggestedName || 'Untitled.csv',
+        filters: [
+          { name: 'CSV (comma delimited)', extensions: ['csv'] },
+          { name: 'Yavqo Spreadsheet (keeps formulas)', extensions: ['json'] }
+        ]
+      });
+      if (result.canceled || !result.filePath) return { canceled: true };
+      target = result.filePath;
+    }
+
+    const isJson = /\.json$/i.test(target);
+    const content = isJson ? String(data.json || '') : String(data.csv || '');
+    await fs.writeFile(target, content, 'utf8');
+    return { filePath: target };
+  } catch (error) {
+    return { error: String((error && error.message) || error) };
+  }
+});
+
+ipcMain.on('window:set-title', (_event, title) => {
+  if (win && !win.isDestroyed() && typeof title === 'string') win.setTitle(title.slice(0, 200));
+});
+
+ipcMain.on('window:dirty', (_event, value) => {
+  isDirty = !!value;
+});
+
+ipcMain.on('window:save-result', (_event, ok) => {
+  if (!savingBeforeClose) return;
+  savingBeforeClose = false;
+  if (!ok) return;
+  closeApproved = true;
+  isDirty = false;
+  if (win && !win.isDestroyed()) win.close();
+  if (quitting) app.quit();
+});
+
+app.whenReady().then(() => {
+  buildMenu();
+  createWindow();
+
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  });
+});
+
+app.on('before-quit', () => {
+  quitting = true;
+});
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit();
+});

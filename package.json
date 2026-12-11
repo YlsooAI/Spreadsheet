@@ -1,0 +1,14 @@
+{
+  "name": "yavqo-spreadsheet",
+  "productName": "Yavqo Spreadsheet",
+  "version": "1.0.0",
+  "description": "A simple spreadsheet desktop app",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^45.7.0"
+  }
+}

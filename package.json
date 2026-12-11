@@ -3,12 +3,56 @@
   "productName": "Yavqo Spreadsheet",
   "version": "1.0.0",
   "description": "A simple spreadsheet desktop app",
+  "author": "YlsooAI",
   "main": "main.js",
   "private": true,
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder --publish always"
+  },
+  "build": {
+    "appId": "ai.ylsoo.yavqo-spreadsheet",
+    "productName": "Yavqo Spreadsheet",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**/*",
+      "package.json"
+    ],
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "category": "public.app-category.productivity"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ]
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "YlsooAI",
+        "repo": "Spreadsheet"
+      }
+    ]
   },
   "devDependencies": {
-    "electron": "^45.7.0"
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   }
 }

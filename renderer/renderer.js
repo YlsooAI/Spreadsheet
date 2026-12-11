@@ -117,6 +117,10 @@
   const sideHome = document.getElementById('side-home');
   const sideNew = document.getElementById('side-new');
   const sideOpen = document.getElementById('side-open');
+  const updateBar = document.getElementById('update-bar');
+  const updateText = document.getElementById('update-text');
+  const updateRestart = document.getElementById('update-restart');
+  const updateDismiss = document.getElementById('update-dismiss');
 
   const cellEls = [];
   const colEls = [];
@@ -1510,6 +1514,45 @@
     status('Replaced ' + hits.length + (hits.length === 1 ? ' cell' : ' cells') + ' in ' + sheet().name);
   }
 
+  // ---------- updates ----------
+
+  function showUpdateBar(text, canRestart) {
+    updateText.textContent = text;
+    updateRestart.hidden = !canRestart;
+    updateBar.hidden = false;
+  }
+
+  function hideUpdateBar() {
+    updateBar.hidden = true;
+  }
+
+  function applyUpdateState(state) {
+    if (!state) return;
+    if (state.status === 'available') {
+      showUpdateBar('Update ' + (state.version || '') + ' is downloading…', false);
+    } else if (state.status === 'downloading') {
+      showUpdateBar('Downloading the update… ' + (state.percent || 0) + '%', false);
+    } else if (state.status === 'ready') {
+      showUpdateBar('Update ' + (state.version || '') + ' is ready. Restart to use it.', true);
+    } else if (state.status === 'none' || state.status === 'error' || state.status === 'dev') {
+      hideUpdateBar();
+    }
+  }
+
+  async function manualCheckForUpdates() {
+    if (!window.api || !window.api.checkForUpdates) {
+      status('Updates work only in the installed app');
+      return;
+    }
+    status('Checking for updates…');
+    const state = await window.api.checkForUpdates();
+    if (!state) return;
+    if (state.status === 'dev') status('Updates work only in the installed app');
+    else if (state.status === 'none') status('You have the latest version');
+    else if (state.status === 'error') status('Cannot check for updates');
+    else applyUpdateState(state);
+  }
+
   // ---------- start page ----------
 
   function showHome() {
@@ -2322,7 +2365,23 @@
         else if (action === 'open') openFile();
         else if (action === 'save') saveFile(false);
         else if (action === 'saveAs') saveFile(true);
+        else if (action === 'check-updates') manualCheckForUpdates();
       });
+    }
+
+    if (window.api && window.api.onUpdateState) {
+      window.api.onUpdateState((state) => applyUpdateState(state));
+    }
+
+    updateRestart.addEventListener('click', () => {
+      if (dirty && !window.confirm('Restart now and lose the unsaved changes?')) return;
+      if (window.api && window.api.installUpdate) window.api.installUpdate();
+    });
+
+    updateDismiss.addEventListener('click', hideUpdateBar);
+
+    if (window.api && window.api.updateState) {
+      window.api.updateState().then((state) => applyUpdateState(state)).catch(() => {});
     }
 
     homeClose.addEventListener('click', hideHome);

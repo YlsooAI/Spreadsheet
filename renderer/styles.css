@@ -777,6 +777,52 @@ td.cell.err { color: #d93025; }
   font-size: 13px;
 }
 
+.update-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 10px;
+  border-top: 1px solid var(--line);
+  background: #e8f0fe;
+  color: #1a3f77;
+  font-size: 12px;
+}
+
+.update-bar[hidden] { display: none; }
+
+.update-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.update-action {
+  height: 24px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  flex: none;
+}
+
+.update-action:hover { background: #1666cc; }
+
+.update-dismiss {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  background: none;
+  color: #1a3f77;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  flex: none;
+}
+
 .statusbar {
   flex: none;
   display: flex;

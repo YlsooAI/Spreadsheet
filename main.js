@@ -8,6 +8,14 @@ app.setName('Yavqo Spreadsheet');
 
 let win = null;
 let isDirty = false;
+let autoUpdater = null;
+let updateState = { status: 'idle' };
+
+try {
+  ({ autoUpdater } = require('electron-updater'));
+} catch (error) {
+  autoUpdater = null;
+}
 
 function recentStorePath() {
   return path.join(app.getPath('userData'), 'recent-files.json');
@@ -77,6 +85,43 @@ function askToSave() {
   return false;
 }
 
+function sendUpdateState(state) {
+  updateState = state;
+  if (win && !win.isDestroyed()) win.webContents.send('update:state', state);
+}
+
+function setupUpdater() {
+  if (!autoUpdater || !app.isPackaged) return;
+
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+
+  autoUpdater.on('checking-for-update', () => sendUpdateState({ status: 'checking' }));
+  autoUpdater.on('update-available', (info) => {
+    sendUpdateState({ status: 'available', version: info && info.version });
+  });
+  autoUpdater.on('update-not-available', () => {
+    sendUpdateState({ status: 'none' });
+  });
+  autoUpdater.on('download-progress', (progress) => {
+    sendUpdateState({ status: 'downloading', percent: Math.round(Number(progress && progress.percent) || 0) });
+  });
+  autoUpdater.on('update-downloaded', (info) => {
+    sendUpdateState({ status: 'ready', version: info && info.version });
+    // Restart by itself only when no work can be lost.
+    if (!isDirty && !savingBeforeClose) {
+      closeApproved = true;
+      setTimeout(() => {
+        if (!win || win.isDestroyed()) return;
+        autoUpdater.quitAndInstall();
+      }, 2500);
+    }
+  });
+  autoUpdater.on('error', (error) => {
+    sendUpdateState({ status: 'error', message: String((error && error.message) || error) });
+  });
+}
+
 function createWindow() {
   isDirty = false;
   closeApproved = false;
@@ -123,6 +168,8 @@ function buildMenu() {
       { type: 'separator' },
       { label: 'Save', accelerator: 'CmdOrCtrl+S', click: () => sendMenu('save') },
       { label: 'Save As…', accelerator: 'Shift+CmdOrCtrl+S', click: () => sendMenu('saveAs') },
+      { type: 'separator' },
+      { label: 'Check for Updates…', click: () => sendMenu('check-updates') },
       { type: 'separator' },
       { role: process.platform === 'darwin' ? 'close' : 'quit' }
     ]
@@ -220,6 +267,26 @@ ipcMain.handle('file:open-path', async (_event, filePath) => {
   }
 });
 
+ipcMain.handle('update:check', async () => {
+  if (!autoUpdater || !app.isPackaged) return { status: 'dev' };
+  try {
+    await autoUpdater.checkForUpdates();
+  } catch (error) {
+    return { status: 'error', message: String((error && error.message) || error) };
+  }
+  return updateState;
+});
+
+ipcMain.handle('update:state', () => (autoUpdater && app.isPackaged ? updateState : { status: 'dev' }));
+
+ipcMain.handle('update:install', () => {
+  if (!autoUpdater || !app.isPackaged) return false;
+  closeApproved = true;
+  isDirty = false;
+  setImmediate(() => autoUpdater.quitAndInstall());
+  return true;
+});
+
 ipcMain.on('window:set-title', (_event, title) => {
   if (win && !win.isDestroyed() && typeof title === 'string') win.setTitle(title.slice(0, 200));
 });
@@ -241,6 +308,12 @@ ipcMain.on('window:save-result', (_event, ok) => {
 app.whenReady().then(() => {
   buildMenu();
   createWindow();
+  setupUpdater();
+  if (autoUpdater && app.isPackaged) {
+    setTimeout(() => {
+      autoUpdater.checkForUpdates().catch(() => {});
+    }, 5000);
+  }
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

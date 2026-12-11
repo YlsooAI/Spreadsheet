@@ -14,6 +14,12 @@ contextBridge.exposeInMainWorld('api', {
   saveResult: (ok) => ipcRenderer.send('window:save-result', !!ok),
   readClipboard: () => clipboard.readText(),
   writeClipboard: (text) => clipboard.writeText(String(text)),
+  checkForUpdates: () => ipcRenderer.invoke('update:check'),
+  updateState: () => ipcRenderer.invoke('update:state'),
+  installUpdate: () => ipcRenderer.invoke('update:install'),
+  onUpdateState: (callback) => {
+    ipcRenderer.on('update:state', (_event, state) => callback(state));
+  },
   onMenu: (callback) => {
     ipcRenderer.on('menu', (_event, action) => callback(action));
   }

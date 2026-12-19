@@ -8,59 +8,363 @@
 </head>
 <body>
   <div class="app">
-    <div class="toolbar" id="toolbar">
-      <button class="tb" data-action="home" title="Start page with recent files and templates">Home</button>
-      <button class="tb" data-action="new" title="New spreadsheet">New</button>
-      <button class="tb" data-action="open" title="Open a file">Open</button>
-      <button class="tb" data-action="save" title="Save">Save</button>
-      <button class="tb" data-action="find" title="Find and replace (Ctrl+F)">Find</button>
-      <span class="sep"></span>
-      <button class="tb icon" data-action="undo" title="Undo (Ctrl+Z)">&#8630;</button>
-      <button class="tb icon" data-action="redo" title="Redo (Ctrl+Shift+Z)">&#8631;</button>
-      <span class="sep"></span>
-      <button class="tb icon bold" data-action="bold" title="Bold (Ctrl+B)">B</button>
-      <button class="tb icon italic" data-action="italic" title="Italic (Ctrl+I)">I</button>
-      <button class="tb icon underline" data-action="underline" title="Underline (Ctrl+U)">U</button>
-      <select class="tb" id="font-size" title="Font size">
-        <option value="10">10</option>
-        <option value="11">11</option>
-        <option value="12">12</option>
-        <option value="13" selected>13</option>
-        <option value="14">14</option>
-        <option value="16">16</option>
-        <option value="18">18</option>
-        <option value="24">24</option>
-      </select>
-      <label class="color-wrap" title="Text color">
-        <span class="glyph">A</span>
-        <input type="color" id="text-color" value="#111111">
-      </label>
-      <label class="color-wrap" title="Fill color">
-        <span class="glyph">&#9632;</span>
-        <input type="color" id="fill-color" value="#fff59d">
-      </label>
-      <span class="sep"></span>
-      <button class="tb icon" data-action="align-left" title="Align left">&#8676;</button>
-      <button class="tb icon" data-action="align-center" title="Align center">&#8596;</button>
-      <button class="tb icon" data-action="align-right" title="Align right">&#8677;</button>
-      <span class="sep"></span>
-      <select class="tb" id="num-format" title="Number format">
-        <option value="general" selected>General</option>
-        <option value="number">Number 1,234.56</option>
-        <option value="currency">Currency $1,234.56</option>
-        <option value="percent">Percent 12.34%</option>
-        <option value="int">Integer 1,235</option>
-      </select>
-      <button class="tb" data-action="clear-format" title="Clear formatting">Clear format</button>
-      <span class="sep"></span>
-      <button class="tb" data-action="insert-row" title="Insert a row above the selected cell">+ Row</button>
-      <button class="tb" data-action="delete-row" title="Delete the selected row">- Row</button>
-      <button class="tb" data-action="insert-col" title="Insert a column left of the selected cell">+ Col</button>
-      <button class="tb" data-action="delete-col" title="Delete the selected column">- Col</button>
+    <header class="titlebar">
+      <button class="launcher" id="app-home" title="Start page with recent files and templates" aria-label="Start page">
+        <svg viewBox="0 0 20 16" aria-hidden="true">
+          <g fill="currentColor">
+            <circle cx="2.5" cy="2.5" r="1.4"/><circle cx="7.5" cy="2.5" r="1.4"/><circle cx="12.5" cy="2.5" r="1.4"/><circle cx="17.5" cy="2.5" r="1.4"/>
+            <circle cx="2.5" cy="8" r="1.4"/><circle cx="7.5" cy="8" r="1.4"/><circle cx="12.5" cy="8" r="1.4"/><circle cx="17.5" cy="8" r="1.4"/>
+            <circle cx="2.5" cy="13.5" r="1.4"/><circle cx="7.5" cy="13.5" r="1.4"/><circle cx="12.5" cy="13.5" r="1.4"/><circle cx="17.5" cy="13.5" r="1.4"/>
+          </g>
+        </svg>
+      </button>
+      <span class="app-name">Yavqo Spreadsheet</span>
+      <span class="doc-name" id="doc-name">Untitled</span>
+      <button class="doc-save" id="doc-save" title="Save (Ctrl+S)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l4 4v12H5z"/><path d="M8.5 4v5h7V4"/><path d="M8.5 14h8v6h-8z"/></svg>
+      </button>
+    </header>
+
+    <div class="ribbon-tabs" id="ribbon-tabs" role="tablist" aria-label="Ribbon tabs">
+      <button class="rtab" data-tab="file" role="tab" aria-selected="false">File</button>
+      <button class="rtab active" data-tab="home" role="tab" aria-selected="true">Home</button>
+      <button class="rtab" data-tab="insert" role="tab" aria-selected="false">Insert</button>
+      <button class="rtab" data-tab="draw" role="tab" aria-selected="false">Draw</button>
+      <button class="rtab" data-tab="page-layout" role="tab" aria-selected="false">Page Layout</button>
+      <button class="rtab" data-tab="formulas" role="tab" aria-selected="false">Formulas</button>
+      <button class="rtab" data-tab="data" role="tab" aria-selected="false">Data</button>
+      <button class="rtab" data-tab="review" role="tab" aria-selected="false">Review</button>
+      <button class="rtab" data-tab="view" role="tab" aria-selected="false">View</button>
+      <button class="rtab" data-tab="automate" role="tab" aria-selected="false">Automate</button>
+      <button class="rtab" data-tab="help" role="tab" aria-selected="false">Help</button>
+    </div>
+
+    <div class="file-menu" id="file-menu" hidden>
+      <button class="fm-item" data-menu="new">New</button>
+      <button class="fm-item" data-menu="open">Open</button>
+      <button class="fm-item" data-menu="save">Save</button>
+      <button class="fm-item" data-menu="save-as">Save as</button>
+      <div class="fm-sep"></div>
+      <button class="fm-item" data-menu="print">Print…</button>
+      <button class="fm-item" data-menu="print-pdf">Export as PDF…</button>
+      <div class="fm-sep"></div>
+      <button class="fm-item" data-menu="find">Find and replace</button>
+      <button class="fm-item" data-menu="home">Start page</button>
+      <div class="fm-sep"></div>
+      <button class="fm-item" data-menu="check-updates">Check for updates</button>
+    </div>
+
+    <div class="pop-menu" id="paste-menu" hidden role="menu">
+      <button class="fm-item" data-paste="all">Paste</button>
+      <button class="fm-item" data-paste="values">Paste values</button>
+      <button class="fm-item" data-paste="formats">Paste formats</button>
+      <div class="fm-sep"></div>
+      <button class="fm-item" data-paste="painter">Format painter</button>
+    </div>
+
+    <div class="pop-menu" id="tab-menu" hidden role="menu">
+      <button class="fm-item" data-tabmenu="rename">Rename</button>
+      <button class="fm-item" data-tabmenu="duplicate">Duplicate</button>
+      <button class="fm-item" data-tabmenu="delete">Delete</button>
+      <div class="fm-sep"></div>
+      <div class="tab-colors" id="tab-colors">
+        <button class="swatch" data-tabcolor="#185abd" style="background:#185abd" title="Blue"></button>
+        <button class="swatch" data-tabcolor="#0f6b5c" style="background:#0f6b5c" title="Green"></button>
+        <button class="swatch" data-tabcolor="#c50f1f" style="background:#c50f1f" title="Red"></button>
+        <button class="swatch" data-tabcolor="#f2a900" style="background:#f2a900" title="Gold"></button>
+        <button class="swatch" data-tabcolor="#8764b8" style="background:#8764b8" title="Purple"></button>
+        <button class="swatch" data-tabcolor="#69797e" style="background:#69797e" title="Gray"></button>
+        <button class="swatch none" data-tabcolor="" title="No color">&#215;</button>
+      </div>
+    </div>
+
+    <div class="ribbon" id="toolbar">
+      <div class="ribbon-page" data-page="home">
+        <div class="rgroup">
+          <div class="rgroup-body">
+            <button class="rb icon glyph" data-action="undo" title="Undo (Ctrl+Z)">&#8634;</button>
+            <button class="rb icon glyph" data-action="redo" title="Redo (Ctrl+Shift+Z)">&#8635;</button>
+          </div>
+        </div>
+
+        <div class="rgroup">
+          <div class="rgroup-body">
+            <button class="rb icon" data-action="paste" title="Paste from the clipboard (Ctrl+V)" aria-label="Paste">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9.5 4V2.6h5V4"/><path d="M8.5 9.5h7M8.5 13h7M8.5 16.5h4.5"/></svg>
+            </button>
+            <button class="rb icon caret" id="paste-menu-btn" title="Paste options" aria-label="Paste options" aria-haspopup="menu">&#9660;</button>
+            <button class="rb icon" data-action="format-painter" title="Format painter: copy the format of the active cell" aria-label="Format painter">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4.5 4.5 4.5L10 18.5H5.5V14z"/><path d="M13 6.5 17.5 11"/></svg>
+            </button>
+            <button class="rb icon" data-action="cut" title="Cut (Ctrl+X)" aria-label="Cut">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.5" cy="17.5" r="2.6"/><circle cx="17.5" cy="17.5" r="2.6"/><path d="M8.4 15.4 17.5 3.5M15.6 15.4 6.5 3.5"/></svg>
+            </button>
+            <button class="rb icon" data-action="copy" title="Copy (Ctrl+C)" aria-label="Copy">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 4.5H6a2 2 0 0 0-2 2v10"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="rgroup">
+          <div class="rgroup-body">
+            <select class="ribbon-select" id="font-size" title="Font size">
+              <option value="10">10</option>
+              <option value="11">11</option>
+              <option value="12">12</option>
+              <option value="13" selected>13</option>
+              <option value="14">14</option>
+              <option value="16">16</option>
+              <option value="18">18</option>
+              <option value="24">24</option>
+            </select>
+            <span class="rsep"></span>
+            <button class="rb letter bold" data-action="bold" title="Bold (Ctrl+B)">B</button>
+            <button class="rb letter italic" data-action="italic" title="Italic (Ctrl+I)">I</button>
+            <button class="rb letter underline" data-action="underline" title="Underline (Ctrl+U)">U</button>
+            <span class="rsep"></span>
+            <label class="color-wrap" title="Font color">
+              <span class="glyph-word">A</span>
+              <input type="color" id="text-color" value="#111111" aria-label="Font color">
+            </label>
+            <label class="color-wrap" title="Fill color">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 12.5 5l6.5 6.5-7.5 7.5z"/><path d="M8.6 8.9 6.8 7.1"/></svg>
+              <input type="color" id="fill-color" value="#fff59d" aria-label="Fill color">
+            </label>
+          </div>
+        </div>
+
+        <div class="rgroup">
+          <div class="rgroup-body">
+            <button class="rb icon" data-action="align-left" title="Align left">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 10.5h10M4 15h16M4 19.5h10"/></svg>
+            </button>
+            <button class="rb icon" data-action="align-center" title="Align center">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 10.5h10M4 15h16M7 19.5h10"/></svg>
+            </button>
+            <button class="rb icon" data-action="align-right" title="Align right">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M10 10.5h10M4 15h16M10 19.5h10"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="rgroup">
+          <div class="rgroup-body">
+            <button class="rb" data-action="merge" title="Join the selected cells into one">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="7" height="14"/><rect x="14" y="5" width="7" height="14"/><path d="M10 12h4"/></svg>
+              <span>Merge</span>
+            </button>
+            <button class="rb icon" data-action="unmerge" title="Split the merged cells again" aria-label="Unmerge cells">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="7" height="14"/><rect x="14" y="5" width="7" height="14"/><path d="m10 12 1.5-1.5M14 12l-1.5 1.5"/></svg>
+            </button>
+            <button class="rb icon" data-action="wrap" title="Wrap long text inside the cell" aria-label="Wrap text">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 18h16"/><path d="M4 12h11a3 3 0 0 1 0 6h-2"/><path d="m15 16-2 2 2 2"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="rgroup">
+          <div class="rgroup-body">
+            <select class="ribbon-select" id="border-select" title="Cell borders">
+              <option value="" selected>Borders</option>
+              <option value="all">All borders</option>
+              <option value="outside">Outside borders</option>
+              <option value="thick-all">Thick borders</option>
+              <option value="thick-outside">Thick outline</option>
+              <option value="bottom">Bottom border</option>
+              <option value="top">Top border</option>
+              <option value="left">Left border</option>
+              <option value="right">Right border</option>
+              <option value="none">No border</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="rgroup">
+          <div class="rgroup-body">
+            <select class="ribbon-select" id="num-format" title="Number format">
+              <option value="general" selected>General</option>
+              <option value="number">Number 1,234.56</option>
+              <option value="currency">Currency $1,234.56</option>
+              <option value="percent">Percent 12.34%</option>
+              <option value="int">Integer 1,235</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="rgroup">
+          <div class="rgroup-body">
+            <button class="rb" data-action="insert-row" title="Insert a row above the selected cell"><span class="pm">+</span>Row</button>
+            <button class="rb" data-action="delete-row" title="Delete the selected row"><span class="pm">&#8722;</span>Row</button>
+            <button class="rb" data-action="insert-col" title="Insert a column left of the selected cell"><span class="pm">+</span>Col</button>
+            <button class="rb" data-action="delete-col" title="Delete the selected column"><span class="pm">&#8722;</span>Col</button>
+          </div>
+        </div>
+
+        <div class="rgroup">
+          <div class="rgroup-body">
+            <button class="rb" data-action="find" title="Find and replace (Ctrl+F)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+              <span>Find</span>
+            </button>
+            <button class="rb" data-action="clear-format" title="Clear the formatting of the selected cells">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4.5 15.5 8-8 5 5-8 8H7z"/><path d="M13.5 20.5h6"/></svg>
+              <span>Clear</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="ribbon-page" data-page="insert" hidden>
+        <div class="rgroup">
+          <div class="rgroup-body">
+            <button class="rb" data-action="chart-column" title="Add a column chart from the selected cells">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="3.6" height="8"/><rect x="10.2" y="6" width="3.6" height="13"/><rect x="16.4" y="9" width="3.6" height="10"/></svg>
+              <span>Column</span>
+            </button>
+            <button class="rb" data-action="chart-bar" title="Add a bar chart from the selected cells">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="9" height="3.6"/><rect x="4" y="10.2" width="14" height="3.6"/><rect x="4" y="16.4" width="7" height="3.6"/></svg>
+              <span>Bar</span>
+            </button>
+            <button class="rb" data-action="chart-line" title="Add a line chart from the selected cells">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 17 5-6 4 3 6-8"/><circle cx="4" cy="17" r="1.4"/><circle cx="9" cy="11" r="1.4"/><circle cx="13" cy="14" r="1.4"/><circle cx="19" cy="6" r="1.4"/></svg>
+              <span>Line</span>
+            </button>
+          </div>
+        </div>
+        <div class="rgroup">
+          <div class="rgroup-body">
+            <span class="ribbon-hint">Select cells with numbers, then pick a chart.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="ribbon-page" data-page="data" hidden>
+        <div class="rgroup">
+          <div class="rgroup-body">
+            <button class="rb" data-action="sort-asc" title="Sort the rows from A to Z by the active column. The first row stays on top when it holds text.">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h9M5 12h6M5 18h3"/><path d="M18 5v14"/><path d="m14.5 15.5 3.5 3.5 3.5-3.5"/></svg>
+              <span>Sort A to Z</span>
+            </button>
+            <button class="rb" data-action="sort-desc" title="Sort the rows from Z to A by the active column. The first row stays on top when it holds text.">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h3M5 12h6M5 18h9"/><path d="M18 19V5"/><path d="m14.5 8.5 3.5-3.5 3.5 3.5"/></svg>
+              <span>Sort Z to A</span>
+            </button>
+          </div>
+        </div>
+        <div class="rgroup">
+          <div class="rgroup-body">
+            <button class="rb" data-action="filter" title="Show only the rows that match a value">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5h17l-6.5 7.5V19l-4 2v-8.5z"/></svg>
+              <span>Filter</span>
+            </button>
+            <span class="ribbon-hint">The first used row stays as the header.</span>
+          </div>
+        </div>
+        <div class="rgroup">
+          <div class="rgroup-body">
+            <button class="rb" data-action="cf" title="Change the fill color of cells that match a rule">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 16 9-9 4 4-9 9H5z"/><path d="M17 4.5 19.5 7"/><path d="M4 21h16"/></svg>
+              <span>Color rules</span>
+            </button>
+            <button class="rb" data-action="validation" title="Limit the selected cells to a list of values">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="m7 12 2 2 4-4"/><path d="M15.5 9.5h3"/></svg>
+              <span>Drop-down list</span>
+            </button>
+            <span class="ribbon-hint">Rules and lists use the selected cells.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="ribbon-page" data-page="view" hidden>
+        <div class="rgroup">
+          <div class="rgroup-body">
+            <button class="rb" data-action="freeze-row" title="Keep row 1 in view while you scroll">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 9h18M3 14h18"/></svg>
+              <span>Freeze top row</span>
+            </button>
+            <button class="rb" data-action="freeze-col" title="Keep column A in view while you scroll">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 3v18M14 3v18"/></svg>
+              <span>Freeze first column</span>
+            </button>
+            <button class="rb" data-action="freeze-cell" title="Freeze the rows above and the columns left of the active cell">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M4 9h16M10 3v18"/></svg>
+              <span>Freeze panes</span>
+            </button>
+            <button class="rb" data-action="unfreeze" title="Let all rows and columns scroll again">
+              <span>Unfreeze</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="ribbon-page" data-page="page-layout" hidden>
+        <div class="rgroup">
+          <div class="rgroup-body">
+            <span class="ribbon-hint">Page</span>
+            <select class="ribbon-select" id="print-orientation" title="Page orientation">
+              <option value="landscape" selected>Landscape</option>
+              <option value="portrait">Portrait</option>
+            </select>
+            <button class="rb" data-action="print-fit" title="Keep the table narrow on wide sheets">Fit width</button>
+          </div>
+        </div>
+        <div class="rgroup">
+          <div class="rgroup-body">
+            <button class="rb" data-action="set-print-area" title="Print only the selected cells">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
+              <span>Set print area</span>
+            </button>
+            <button class="rb" data-action="clear-print-area" title="Print the whole used area again">Clear area</button>
+          </div>
+        </div>
+        <div class="rgroup">
+          <div class="rgroup-body">
+            <button class="rb" data-action="print-all" title="Print every sheet in the file">Print all sheets</button>
+            <button class="rb" data-action="print-pdf" title="Save the active sheet as a PDF">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg>
+              <span>Export PDF</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="ribbon-page" data-page="formulas" hidden>
+        <div class="rgroup">
+          <div class="rgroup-body">
+            <button class="rb" data-action="functions" title="See every function and its syntax">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h6l4 8-4 8H5"/><path d="M15 8h5M15 16h5"/></svg>
+              <span>Function list</span>
+            </button>
+            <span class="ribbon-hint">Start a formula with = in the cell or the formula bar.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="ribbon-page" data-page="other" hidden>
+        <div class="rgroup">
+          <div class="rgroup-body">
+            <span class="ribbon-note">These tools are not ready yet. Use the Home, Insert, Data, Page Layout, Formulas or View tab.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="ribbon-page" data-page="help" hidden>
+        <div class="rgroup">
+          <div class="rgroup-body">
+            <button class="rb" data-action="check-updates" title="Ask GitHub for a newer version">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10"/><path d="m8 10.5 4 4 4-4"/><path d="M5 20h14"/></svg>
+              <span>Check for updates</span>
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="formula-bar">
-      <input class="name-box" id="name-box" spellcheck="false" title="Cell reference">
+      <input class="name-box" id="name-box" spellcheck="false" title="Cell reference" aria-label="Cell reference">
+      <span class="fb-divider"></span>
+      <button class="fb-btn" id="fb-cancel" title="Cancel the edit">&#10005;</button>
+      <button class="fb-btn" id="fb-enter" title="Enter the value">&#10003;</button>
       <span class="fx">fx</span>
       <input class="formula-input" id="formula-input" spellcheck="false" title="Cell content">
     </div>
@@ -77,6 +381,49 @@
       <button class="tb icon" id="find-close" title="Close (Esc)">&#215;</button>
     </div>
 
+          <div class="find-bar filter-bar" id="cf-bar" hidden>
+        <span class="find-label">Color cells</span>
+        <select class="ribbon-select" id="cf-op" title="Rule type">
+          <option value="greater">greater than</option>
+          <option value="less">less than</option>
+          <option value="equal">equal to</option>
+          <option value="contains">text contains</option>
+          <option value="scale">color scale</option>
+        </select>
+        <input class="find-input" id="cf-value" spellcheck="false" placeholder="Value">
+        <label class="find-check" title="Fill color">Fill <input type="color" id="cf-color" value="#ffc7ce"></label>
+        <button class="tb" id="cf-apply" title="Add the rule to the selected cells">Apply</button>
+        <button class="tb" id="cf-clear" title="Remove rules from the selected cells">Clear</button>
+        <button class="tb icon" id="cf-close" title="Close">&#215;</button>
+        <span class="find-label">The rule uses the selected cells.</span>
+      </div>
+
+      <div class="find-bar filter-bar" id="dv-bar" hidden>
+        <span class="find-label">List values</span>
+        <input class="find-input" id="dv-values" spellcheck="false" placeholder="Yes, No, Maybe">
+        <button class="tb" id="dv-apply" title="Limit the selected cells to these values">Apply</button>
+        <button class="tb" id="dv-clear" title="Remove the list from the selected cells">Clear</button>
+        <button class="tb icon" id="dv-close" title="Close">&#215;</button>
+        <span class="find-label">Separate values with commas.</span>
+      </div>
+
+      <div class="find-bar filter-bar" id="filter-bar" hidden>
+      <span class="find-label">Show rows where</span>
+      <select class="ribbon-select" id="filter-col" title="Column to check"></select>
+      <select class="ribbon-select" id="filter-op" title="Filter condition">
+        <option value="contains">contains</option>
+        <option value="equals">equals</option>
+        <option value="greater">is greater than</option>
+        <option value="less">is less than</option>
+        <option value="empty">is empty</option>
+        <option value="notempty">is not empty</option>
+      </select>
+      <input class="find-input" id="filter-value" spellcheck="false" placeholder="Value">
+      <button class="tb" id="filter-apply" title="Show the rows that match">Apply</button>
+      <button class="tb" id="filter-clear" title="Show all rows again">Clear</button>
+      <button class="tb icon" id="filter-close" title="Close the filter bar">&#215;</button>
+    </div>
+
     <div class="sheet-scroll" id="scroller" tabindex="0">
       <table class="grid" id="grid">
         <colgroup>
@@ -85,8 +432,11 @@
         <thead></thead>
         <tbody></tbody>
       </table>
+      <div class="chart-layer" id="chart-layer"></div>
       <div class="fill-handle" id="fill-handle" title="Drag to fill cells"></div>
       <input class="cell-editor" id="cell-editor" spellcheck="false" autocomplete="off">
+      <button class="dv-arrow" id="dv-arrow" hidden title="Pick a value from the list" aria-label="Pick a value">&#9662;</button>
+      <div class="pop-menu dv-menu" id="dv-menu" hidden role="menu"></div>
     </div>
 
     <div class="tabbar">
@@ -102,7 +452,21 @@
 
     <div class="statusbar">
       <span id="status-left">Ready</span>
-      <span id="status-right"></span>
+      <span class="status-end">
+        <span id="status-right"></span>
+        <span class="zoom-box" title="Zoom the sheet">
+          <button class="zoom-btn" id="zoom-out" title="Zoom out" aria-label="Zoom out">&#8722;</button>
+          <select class="zoom-select" id="zoom-select" aria-label="Zoom level">
+            <option value="50">50%</option>
+            <option value="75">75%</option>
+            <option value="100" selected>100%</option>
+            <option value="125">125%</option>
+            <option value="150">150%</option>
+            <option value="200">200%</option>
+          </select>
+          <button class="zoom-btn" id="zoom-in" title="Zoom in" aria-label="Zoom in">+</button>
+        </span>
+      </span>
     </div>
   </div>
 
@@ -161,8 +525,21 @@
     </main>
   </div>
 
+  <div class="modal-backdrop" id="fn-help" hidden>
+    <div class="modal" role="dialog" aria-label="Function list">
+      <div class="modal-head">
+        <h2>Function list</h2>
+        <button class="modal-close" id="fn-help-close" title="Close">&#215;</button>
+      </div>
+      <input class="find-input fn-search" id="fn-search" spellcheck="false" placeholder="Search functions">
+      <div class="fn-list" id="fn-list"></div>
+      <p class="modal-hint">Click a function to put it in the formula bar.</p>
+    </div>
+  </div>
+
   <script src="templates.js"></script>
   <script src="formula.js"></script>
+  <script src="print.js"></script>
   <script src="renderer.js"></script>
 </body>
 </html>

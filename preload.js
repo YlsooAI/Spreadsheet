@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('api', {
   addRecent: (filePath) => ipcRenderer.invoke('recent:add', filePath),
   removeRecent: (filePath) => ipcRenderer.invoke('recent:remove', filePath),
   saveFile: (payload) => ipcRenderer.invoke('file:save', payload),
+  printDocument: (payload) => ipcRenderer.invoke('print:document', payload),
   setTitle: (title) => ipcRenderer.send('window:set-title', title),
   setDirty: (value) => ipcRenderer.send('window:dirty', !!value),
   saveResult: (ok) => ipcRenderer.send('window:save-result', !!ok),

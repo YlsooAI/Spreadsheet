@@ -20,6 +20,7 @@
     "files": [
       "main.js",
       "preload.js",
+      "xlsx.js",
       "renderer/**/*",
       "package.json"
     ],
@@ -53,6 +54,7 @@
     "electron-builder": "^26.18.0"
   },
   "dependencies": {
-    "electron-updater": "^6.8.11"
+    "electron-updater": "^6.8.11",
+    "exceljs": "^4.4.0"
   }
 }

@@ -2,7 +2,9 @@
 
 const { app, BrowserWindow, Menu, dialog, ipcMain } = require('electron');
 const path = require('node:path');
+const os = require('node:os');
 const fs = require('node:fs/promises');
+const xlsx = require('./xlsx');
 
 app.setName('Yavqo Spreadsheet');
 
@@ -169,6 +171,9 @@ function buildMenu() {
       { label: 'Save', accelerator: 'CmdOrCtrl+S', click: () => sendMenu('save') },
       { label: 'Save As…', accelerator: 'Shift+CmdOrCtrl+S', click: () => sendMenu('saveAs') },
       { type: 'separator' },
+      { label: 'Print…', accelerator: 'CmdOrCtrl+P', click: () => sendMenu('print') },
+      { label: 'Export as PDF…', click: () => sendMenu('print-pdf') },
+      { type: 'separator' },
       { label: 'Check for Updates…', click: () => sendMenu('check-updates') },
       { type: 'separator' },
       { role: process.platform === 'darwin' ? 'close' : 'quit' }
@@ -184,12 +189,17 @@ ipcMain.handle('file:open', async () => {
     const result = await dialog.showOpenDialog(win, {
       properties: ['openFile'],
       filters: [
-        { name: 'Spreadsheet files', extensions: ['csv', 'json', 'txt'] },
+        { name: 'Spreadsheet files', extensions: ['xlsx', 'csv', 'json', 'txt'] },
+        { name: 'Excel Workbook', extensions: ['xlsx'] },
         { name: 'All files', extensions: ['*'] }
       ]
     });
     if (result.canceled || !result.filePaths.length) return { canceled: true };
     const target = result.filePaths[0];
+    if (/\.xlsx$/i.test(target)) {
+      const model = await xlsx.readWorkbook(target);
+      return { filePath: target, content: JSON.stringify(model), format: 'xlsx' };
+    }
     const content = await fs.readFile(target, 'utf8');
     return { filePath: target, content };
   } catch (error) {
@@ -204,22 +214,97 @@ ipcMain.handle('file:save', async (_event, payload) => {
 
     if (!target) {
       const result = await dialog.showSaveDialog(win, {
-        defaultPath: data.suggestedName || 'Untitled.csv',
+        defaultPath: data.suggestedName || 'Untitled.xlsx',
         filters: [
+          { name: 'Excel Workbook', extensions: ['xlsx'] },
           { name: 'CSV (comma delimited)', extensions: ['csv'] },
-          { name: 'Yavqo Spreadsheet (keeps formulas)', extensions: ['json'] }
+          { name: 'Yavqo Spreadsheet (keeps formulas and charts)', extensions: ['json'] }
         ]
       });
       if (result.canceled || !result.filePath) return { canceled: true };
       target = result.filePath;
     }
 
-    const isJson = /\.json$/i.test(target);
-    const content = isJson ? String(data.json || '') : String(data.csv || '');
+    if (!path.extname(target)) target += '.xlsx';
+    const extension = path.extname(target).toLowerCase();
+
+    if (extension === '.xlsx') {
+      if (!xlsx.available()) return { error: 'The Excel library is not installed' };
+      await xlsx.writeWorkbook(target, data.model || {});
+      return { filePath: target };
+    }
+
+    const content = extension === '.json' ? String(data.json || '') : String(data.csv || '');
     await fs.writeFile(target, content, 'utf8');
     return { filePath: target };
   } catch (error) {
     return { error: String((error && error.message) || error) };
+  }
+});
+
+ipcMain.handle('print:document', async (_event, payload) => {
+  const data = payload || {};
+  const html = String(data.html || '');
+  if (!html) return { error: 'There is nothing to print' };
+  const mode = data.mode === 'printer' ? 'printer' : 'pdf';
+
+  let folder = null;
+  let printWin = null;
+  let target = null;
+
+  try {
+    if (mode === 'pdf') {
+      const result = await dialog.showSaveDialog(win, {
+        defaultPath: data.suggestedName || 'Spreadsheet.pdf',
+        filters: [{ name: 'PDF', extensions: ['pdf'] }]
+      });
+      if (result.canceled || !result.filePath) return { canceled: true };
+      target = result.filePath;
+      if (!path.extname(target)) target += '.pdf';
+    }
+
+    folder = await fs.mkdtemp(path.join(os.tmpdir(), 'yavqo-print-'));
+    const file = path.join(folder, 'print.html');
+    await fs.writeFile(file, html, 'utf8');
+
+    printWin = new BrowserWindow({
+      show: mode === 'printer',
+      width: 1000,
+      height: 700,
+      title: 'Print',
+      autoHideMenuBar: true,
+      backgroundColor: '#ffffff',
+      webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
+    });
+    if (mode === 'printer') printWin.center();
+    await printWin.loadFile(file);
+
+    if (mode === 'pdf') {
+      const pdf = await printWin.webContents.printToPDF({
+        printBackground: true,
+        landscape: data.orientation !== 'portrait',
+        pageSize: 'A4',
+        preferCSSPageSize: true,
+        margins: { top: 0, bottom: 0, left: 0, right: 0 }
+      });
+      await fs.writeFile(target, pdf);
+      return { filePath: target };
+    }
+
+    return await new Promise((resolve) => {
+      printWin.webContents.print({
+        silent: false,
+        printBackground: true,
+        landscape: data.orientation !== 'portrait'
+      }, (success, reason) => {
+        resolve({ printed: !!success, canceled: !success, reason: reason || null });
+      });
+    });
+  } catch (error) {
+    return { error: String((error && error.message) || error) };
+  } finally {
+    if (printWin && !printWin.isDestroyed()) printWin.destroy();
+    if (folder) fs.rm(folder, { recursive: true, force: true }).catch(() => {});
   }
 });
 
@@ -260,6 +345,10 @@ ipcMain.handle('recent:remove', async (_event, filePath) => {
 ipcMain.handle('file:open-path', async (_event, filePath) => {
   try {
     if (typeof filePath !== 'string' || !filePath) return { canceled: true };
+    if (/\.xlsx$/i.test(filePath)) {
+      const model = await xlsx.readWorkbook(filePath);
+      return { filePath, content: JSON.stringify(model), format: 'xlsx' };
+    }
     const content = await fs.readFile(filePath, 'utf8');
     return { filePath, content };
   } catch (error) {
